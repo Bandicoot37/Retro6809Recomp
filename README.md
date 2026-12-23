@@ -1,4 +1,4 @@
-# Retro6809Recomp v0.1
+# Retro6809Recomp v0.2
 
 Prototype original, indépendant et générique de recompilation dynamique d'un sous-ensemble MC6809 sur x86-64, destiné à évoluer vers une infrastructure multi-CPU pour le matériel rétro. Il ne contient aucun code ou ressource de jeu, ni les fichiers ROM fournis par l'utilisateur.
 
@@ -6,7 +6,7 @@ Prototype original, indépendant et générique de recompilation dynamique d'un 
 
 - Génération JIT de blocs de code machine x86-64 : le décodeur sélectionne des fonctions sémantiques spécialisées pour chaque instruction au moment de la compilation. Le bloc natif appelle ensuite directement les fonctions choisies, avec leurs opérandes pré-décodés. Pas de switch opcode à chaque instruction exécutée. Ce n'est pas encore une traduction entièrement inline.
 - ABI System V (Linux) et Microsoft x64 (Windows), pages mémoire RW à la création puis RX à l'exécution, sans pages RWX permanentes.
-- Registres 6809 A/B, X/Y/U/S, DP, CC, PC. Sous-ensemble de LDA/LDB, STA/STB, ADDA/B, SUBA/B, CMPA/B, ANDA/B, EORA/B, ORA/B, BITA/B en immédiat/direct/étendu selon leur forme valide ; INCA/B, DECA/B, CLRA/B, TSTA/B ; LDD/LDX/LDY/LDU/LDS immédiat, ORCC/ANDCC, NOP, 16 branches conditionnelles courtes, JMP/JSR étendus, BSR, RTS.
+- Registres 6809 A/B, X/Y/U/S, DP, CC, PC. Instructions LDA/B, STA/B, ADDA/B, ADCA/B, SUBA/B, SBCA/B, CMPA/B, ANDA/B, EORA/B, ORA/B, BITA/B (immédiat/direct/indexé/étendu selon leur forme valide) ; INCA/B, DECA/B, CLRA/B, TSTA/B ; LDD/LDX/LDY/LDU/LDS et STD/STX/STY/STU/STS ; ADDD, SUBD, CMPD/CMPX/CMPY/CMPU/CMPS. Toutes les formes indexées documentées (217 post-octets en incluant les bits non significatifs, 39 réservés rejetés). LEAX/Y/S/U, TFR/EXG de même largeur, PSHS/PULS/PSHU/PULU, branches courtes et longues, JMP/JSR direct/indexé/étendu, BSR/LBSR/RTS, ORCC/ANDCC, NOP.
 - Mémoire 64 Kio, ROM immuable, arrêt explicite si une instruction non prise en charge est rencontrée, budget de blocs, cache réutilisable. Créer un nouveau Runtime après avoir chargé une nouvelle ROM.
 - Cycles comptabilisés pour le sous-ensemble pris en charge selon le modèle MC6809 (pas encore les timings HD6309 en mode natif).
 - Mire vidéo originale 256 × 240 : barres de couleur, damier 1 pixel, dégradé et contour. La mire ne représente pas les graphismes d'un jeu.
@@ -21,6 +21,7 @@ Un workflow GitHub Actions est fourni : ajouter le contenu du dossier à un dép
 
 Commandes :
 ```bat
+Retro6809Recomp.exe --version
 Retro6809Recomp.exe --selftest
 Retro6809Recomp.exe --timing
 Retro6809Recomp.exe --modes
@@ -41,23 +42,31 @@ Le matériel documenté dans MAME utilise 6 MHz pixel clock, 384 pixels × 272 l
 
 Le test ABI Microsoft émet la même séquence d'appels x64 que sur Windows et l'exécute sous Linux via l'attribut GCC ms_abi. Cela valide le conventionnement des appels, pas les API Win32 ni un exécutable PE Windows.
 
-Les journaux joints `selftest-linux.txt` et `selftest-windows-abi-on-linux.txt` contiennent les résultats réels. Aucun compilateur Windows n'était installé dans l'environnement de création ; le binaire Windows et l'affichage GDI restent à tester sur Windows.
+L'archive générée par GitHub Actions contient le binaire Windows x64, le journal `selftest-windows.txt` et la mire. La compilation et l'exécution des tests CPU sont vérifiées dans le runner Windows ; l'affichage GDI sur un CRT réel reste à vérifier.
 
 ### Sonde optionnelle de code brut
 
 ```bat
-Retro6809Recomp.exe --probe probe_synthetic.bin 0x8000 0x8000 100
+Retro6809Recomp.exe --probe mon_programme_test.bin 0x8000 0x8000 100
 ```
 
 Adresse de chargement, PC initial et budget maximal de blocs. Ce mode utilise un bus mémoire générique plat et une seule fenêtre ROM ; il ne charge ni ZIP, ni ROM set arcade, ni système complet. Il ne réalise pas de mapping de carte arcade, de banques ou de périphériques.
 
+## Nouveautés et vérifications v0.2
+
+- 217 cas indexés exécutés, 256 post-octets classés, 262 144 combinaisons ADC/SBC avec retenue, 363 cas limites ADDD/SUBD/CMPD.
+- Cas limites mémoire 16 bits, bouclage d'adresse, pile S/U complète et arrêt atomique sur écriture ROM, transfert vers PC et timing des branches longues.
+- Corrections du calcul de cycles de JMP étendu et du tampon vidéo alloué sur le tas. Tests synthétiques, pas une validation exhaustive du comportement matériel ; notamment les combinaisons auto-indexées référençant le registre source/destination et les flags indéfinis ne sont pas validés sur un vrai CPU.
+
 ## Limites / suite technique
 
 - Aucun jeu ne démarre dans cette version ; aucun écran de jeu n'est généré. Les autotests exécutent uniquement des programmes synthétiques originaux.
-- Manquent en particulier : adressage indexé complet, autres instructions 6809 et extensions 6309, interruptions, gestion des cycles avancée, périphériques et bus génériques à banques, CPU secondaire compatible 6801, synchronisation multi-CPU, moteur graphique et audio génériques, contrôleurs et sortie CRT synchronisée. La vidéo est simplement une mire de diagnostic.
+- Manquent en particulier : autres instructions 6809 (opérations de décalage et mémoire, interruptions, etc.) et extensions 6309, interruptions, gestion des cycles avancée, périphériques et bus génériques à banques, CPU secondaire compatible 6801, synchronisation multi-CPU, moteur graphique et audio génériques, contrôleurs et sortie CRT synchronisée. La vidéo est simplement une mire de diagnostic.
 - Aucun code MAME n'a été copié. La démarche utilise sa documentation publique pour le contexte matériel.
 
 ## Références techniques
 
 - Driver MAME : https://github.com/mamedev/mame/blob/master/src/mame/technos/ddragon.cpp
 - Motorola MC6809/MC6809E Reference Card : https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6809-MC6809E%20Reference%20Card%20%28Motorola%29.pdf
+
+- Manuel MC6809, tableau des opcodes et de l'adressage indexé : https://www.maddes.net/m6809pm/appendix_f.htm
