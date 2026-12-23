@@ -9,7 +9,7 @@ echo [ERREUR] Aucun compilateur C++ detecte.
 echo Ouvrir "x64 Native Tools Command Prompt for VS" ou installer MinGW-w64.
 exit /b 1
 :msvc
-cl /nologo /std:c++17 /EHsc /O2 /W4 /Fe:Retro6809Recomp.exe recomp.cpp user32.lib gdi32.lib
+cl /nologo /std:c++17 /EHsc /O2 /MT /W4 /Fe:Retro6809Recomp.exe recomp.cpp user32.lib gdi32.lib
 if errorlevel 1 exit /b 1
 goto test
 :mingw
