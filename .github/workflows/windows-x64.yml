@@ -1,0 +1,36 @@
+name: Windows x64 build and self-tests
+on:
+  workflow_dispatch:
+  push:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Compile and run tests
+        shell: cmd
+        run: build_windows.bat
+      - name: Generate original diagnostic assets
+        shell: pwsh
+        run: |
+          .\Retro6809Recomp.exe --pattern mire_256x240.ppm
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          [IO.File]::WriteAllBytes("$PWD/probe_synthetic.bin", [byte[]](0xc6,5,0x86,0,0x8b,3,0x5a,0x26,0xfb,0xb7,0x20,0,0x12,0x02))
+          .\Retro6809Recomp.exe --probe probe_synthetic.bin 0x8000 0x8000 100
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package tested binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: Retro6809Recomp-Windows-x64
+          path: |
+            Retro6809Recomp.exe
+            selftest-windows.txt
+            README.md
+            mire_256x240.ppm
+            probe_synthetic.bin
+          if-no-files-found: error
