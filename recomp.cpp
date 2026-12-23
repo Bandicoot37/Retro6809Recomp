@@ -349,8 +349,8 @@ static void selfTest(){
     std::cout<<"ALL TESTS PASS\n";
 }
 constexpr int width=256,height=240;
-static std::array<u32,width*height> pattern() {
-    std::array<u32,width*height> p{};
+static std::vector<u32> pattern() {
+    std::vector<u32> p(size_t(width)*height, 0);
     constexpr u32 colors[]={0xffffff,0xffff00,0x00ffff,0x00ff00,0xff00ff,0xff0000,0x0000ff,0x000000};
     for(int y=0;y<height;y++)for(int x=0;x<width;x++){
         u32 v=0;
